@@ -1,0 +1,16 @@
+{
+    "name": "pc/wallet",
+    "autoload": {
+        "psr-4": {
+            "Wallet\\": "src/",
+            "Wallet\\Config\\": "config/"
+        }
+    },
+    "authors": [
+        {
+            "name": "mohamed boudlal",
+            "email": "mohamed.boudlal20@ump.ac.ma"
+        }
+    ],
+    "require": {}
+}
