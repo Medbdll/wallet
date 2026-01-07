@@ -2,8 +2,8 @@
     "name": "pc/wallet",
     "autoload": {
         "psr-4": {
-            "Wallet\\": "src/",
-            "Wallet\\Config\\": "config/"
+            "Config\\": "config/",
+            "Wallet\\": "src/"
         }
     },
     "authors": [
@@ -12,5 +12,7 @@
             "email": "mohamed.boudlal20@ump.ac.ma"
         }
     ],
-    "require": {}
+    "require": {
+        "vlucas/phpdotenv": "^5.6"
+    }
 }
