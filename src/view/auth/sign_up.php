@@ -1,9 +1,3 @@
-<?php
-use Wallet\Model\Security;
-
-// CSRF token should already be generated in controller
-// $csrf_token is passed from controller
-?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -42,7 +36,7 @@ use Wallet\Model\Security;
                 <?php endif; ?>
             </div>
 
-            <form action="/wallet/register/process" method="post" class="space-y-5" id="registerForm">
+            <form action="<?php echo htmlspecialchars('index.php?action=register'); ?>" method="POST" class="space-y-5" id="registerForm">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrf_token ?? ''); ?>">
               
                 <div>
@@ -107,7 +101,7 @@ use Wallet\Model\Security;
                         required
                     >
                     <label for="terms" class="ml-2 text-sm text-slate-300">
-                        J'accepte les <a href="/wallet/terms" class="text-purple-400 hover:text-purple-300 transition">Conditions d'utilisation</a> et la <a href="/wallet/privacy" class="text-purple-400 hover:text-purple-300 transition">Politique de confidentialité</a>
+                        J'accepte les <a href="#" class="text-purple-400 hover:text-purple-300 transition">Conditions d'utilisation</a> et la <a href="#" class="text-purple-400 hover:text-purple-300 transition">Politique de confidentialité</a>
                     </label>
                 </div>
                 
@@ -118,7 +112,7 @@ use Wallet\Model\Security;
             
             <div class="mt-6 text-center">
                 <p class="text-slate-400">Vous avez déjà un compte ? 
-                    <a href="/wallet/login" class="text-purple-400 hover:text-purple-300 font-semibold transition">Se connecter</a>
+                    <a href="index.php?action=login" class="text-purple-400 hover:text-purple-300 font-semibold transition">Se connecter</a>
                 </p>
             </div>
             
@@ -135,7 +129,6 @@ use Wallet\Model\Security;
     </div>
 
     <script>
-        // Client-side password validation
         const form = document.getElementById('registerForm');
         const password = document.getElementById('password');
         const confirmPassword = document.getElementById('confirmPassword');

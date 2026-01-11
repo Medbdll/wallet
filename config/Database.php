@@ -7,9 +7,6 @@ use Dotenv\Dotenv;
 use PDO;
 use PDOException;
 
-$dotenv = Dotenv::createImmutable(dirname(__DIR__));
-$dotenv->load();
-
 class Database
 {
     private static $pdo;
@@ -20,6 +17,10 @@ class Database
 
     public static function getInstance()
     {
+        // Load environment variables
+        $dotenv = Dotenv::createImmutable(dirname(__DIR__));
+        $dotenv->load();
+        
         if (self::$host === null) {
             self::$host = $_ENV['DB_HOST'];
         }

@@ -2,8 +2,13 @@
     "name": "pc/wallet",
     "autoload": {
         "psr-4": {
-            "Config\\": "config/",
-            "Wallet\\": "src/"
+            "Wallet\\": [
+                "src/",
+                "public/"
+            ],
+            "Config\\": [
+                "config/"
+            ]
         }
     },
     "authors": [

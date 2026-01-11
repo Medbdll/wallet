@@ -84,7 +84,7 @@ class Security
             session_start();
         }
 
-        return isset($_SESSION['user_id']);
+        return isset($_SESSION['user_id']) && !empty($_SESSION['user_id']);
     }
 
     /**
@@ -104,12 +104,8 @@ class Security
      */
     public static function sanitizeFilename(string $filename): string
     {
-        // Remove any path information
         $filename = basename($filename);
-        
-        // Remove special characters
         $filename = preg_replace('/[^a-zA-Z0-9._-]/', '', $filename);
-        
         return $filename;
     }
 
@@ -119,52 +115,5 @@ class Security
     public static function generateRandomToken(int $length = 32): string
     {
         return bin2hex(random_bytes($length));
-    }
-
-    /**
-     * Validate strong password (optional - more strict)
-     */
-    public static function validateStrongPassword(string $password): bool
-    {
-        // At least 8 characters, one uppercase, one lowercase, one number
-        return strlen($password) >= 8 
-            && preg_match('/[A-Z]/', $password) 
-            && preg_match('/[a-z]/', $password) 
-            && preg_match('/[0-9]/', $password);
-    }
-
-    /**
-     * Rate limiting helper
-     */
-    public static function checkRateLimit(string $key, int $maxAttempts = 5, int $timeWindow = 300): bool
-    {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-
-        $now = time();
-        $rateLimitKey = "rate_limit_{$key}";
-
-        if (!isset($_SESSION[$rateLimitKey])) {
-            $_SESSION[$rateLimitKey] = ['attempts' => 1, 'first_attempt' => $now];
-            return true;
-        }
-
-        $rateLimit = $_SESSION[$rateLimitKey];
-
-        // Reset if time window has passed
-        if (($now - $rateLimit['first_attempt']) > $timeWindow) {
-            $_SESSION[$rateLimitKey] = ['attempts' => 1, 'first_attempt' => $now];
-            return true;
-        }
-
-        // Check if limit exceeded
-        if ($rateLimit['attempts'] >= $maxAttempts) {
-            return false;
-        }
-
-        // Increment attempts
-        $_SESSION[$rateLimitKey]['attempts']++;
-        return true;
     }
 }

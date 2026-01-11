@@ -1,223 +1,176 @@
 <?php
 
 namespace Wallet\Model;
-
 use Config\Database;
-use Wallet\Repository\AuthRepository;
-use PDO;
 use Exception;
+use Wallet\Model\Security;
 
-class User
-{
-    private PDO $db;
-    private ?int $id = null;
-    private string $nom = '';
-    private string $email = '';
-    private string $password = '';
-    private ?string $createdAt = null;
 
-    public function __construct()
-    {
+class User {
+    private $db;
+    private int $id;
+    private string $name;
+    private string $email;
+    private string $password;
+    private string $created_at;
+    
+    public function __construct(?int $id = null, ?string $name = null, ?string $email = null, ?string $password = null, ?string $created_at = null) {
         $this->db = Database::getInstance();
+        $this->id = $id ?? 0;
+        $this->name = $name ?? '';
+        $this->email = $email ?? '';
+        $this->password = $password ?? '';
+        $this->created_at = $created_at ?? '';
     }
-
-    // ============================================
-    // GETTERS
-    // ============================================
-
-    public function getId(): ?int
-    {
+    
+    public function getId(): int {
         return $this->id;
     }
-
-    public function getNom(): string
-    {
-        return $this->nom;
+    public function getName(): string {
+        return $this->name;
     }
-
-    public function getEmail(): string
-    {
+    public function getEmail(): string {
         return $this->email;
     }
-
-    public function getCreatedAt(): ?string
-    {
-        return $this->createdAt;
+    public function getPassword(): string {
+        return $this->password;
     }
-
-    // ============================================
-    // SETTERS (with validation)
-    // ============================================
-
-    public function setNom(string $nom): bool
-    {
-        if (!empty($nom)) {
-            $this->nom = $nom;
-            return true;
+    public function getCreatedAt(): string {
+        return $this->created_at;
+    }
+    
+    
+    public function setName(string $name): void {
+        if (!empty($name)) {
+            $this->name = $name;
         }
-        return false;
     }
-
-    public function setEmail(string $email): bool
-    {
+    public function setEmail(string $email): bool {
         if (Security::validateEmail($email)) {
             $this->email = $email;
             return true;
         }
         return false;
     }
-
-    public function setPassword(string $password): bool
-    {
-        if (Security::validatePassword($password)) {
-            $this->password = Security::hashPassword($password);
-            return true;
+    public function setPassword(string $password): void {
+        if (!empty($password)) {
+            $this->password = $password;
         }
-        return false;
     }
-
-    // ============================================
-    // PRIVATE METHODS
-    // ============================================
-
-    private function hydrate(array $data): void
-    {
-        $this->id = $data['id'] ?? null;
-        $this->nom = $data['name'] ?? '';
-        $this->email = $data['email'] ?? '';
-        $this->password = $data['password'] ?? '';
-        $this->createdAt = $data['created_at'] ?? null;
-    }
-
-    // ============================================
-    // PUBLIC METHODS (CRUD)
-    // ============================================
-
-    /**
-     * Create a new user
-     */
-    public function create(string $nom, string $email, string $password): bool
-    {
-        // Validation
+    
+    
+    
+    public function create(string $nom, string $email, string $password): bool {
         if (empty($nom) || empty($email) || empty($password)) {
             return false;
         }
-
+        
         if (!Security::validateEmail($email)) {
             return false;
         }
-
+        
         if (!Security::validatePassword($password)) {
             return false;
         }
-
-        // Check if email exists
+        
         if ($this->emailExists($email)) {
             return false;
         }
-
-        // Hash password
+        
         $passwordHash = Security::hashPassword($password);
-
-        // Use repository to create user
-        $authRepo = new AuthRepository();
-        return $authRepo->createUser($nom, $email, $passwordHash);
+        
+        $sql = "INSERT INTO users (name, email, password_hash, created_at) VALUES (?, ?, ?, now())";
+        try {
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute([$nom, $email, $passwordHash]);
+            return true;
+        } catch (Exception $e) {
+            error_log("User creation error: " . $e->getMessage());
+            return false;
+        }
     }
-
-    /**
-     * Check if email exists
-     */
-    public function emailExists(string $email): bool
-    {
+    
+     
+    public function emailExists(string $email): bool {
         $sql = "SELECT id FROM users WHERE email = ? AND deleted_at IS NULL";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$email]);
-        return $stmt->rowCount() > 0;
+        $result = $stmt->fetch();
+        return $result !== false;
     }
-
-    /**
-     * Login user
-     */
-    public function login(string $email, string $password): array|false
-    {
+    
+     
+    public function login(string $email, string $password) {
         $sql = "SELECT * FROM users WHERE email = ? AND deleted_at IS NULL";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$email]);
-        $user = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if ($user && Security::verifyPassword($password, $user['password'])) {
-            // Hydrate object properties
-            $this->hydrate($user);
-
-            // Initialize session
+        $user = $stmt->fetch();
+        
+        if ($user && Security::verifyPassword($password, $user['password_hash'])) {
             $_SESSION['user_id'] = $user['id'];
-            $_SESSION['user_nom'] = $user['name'];
+            $_SESSION['user_name'] = $user['name'];
             $_SESSION['user_email'] = $user['email'];
-
-            // Regenerate session ID for security
+            $_SESSION['user_role'] = $user['role'];
+            
             session_regenerate_id(true);
-
-            return $user;
+            
+            return new User(
+                $user['id'],
+                $user['name'],
+                $user['email'],
+                $user['password_hash'],
+                $user['created_at']
+            );
         }
-
+        
         return false;
     }
-
-    /**
-     * Logout user
-     */
-    public function logout(): void
-    {
+    
+    public function logout() {
         session_unset();
         session_destroy();
         session_start();
         session_regenerate_id(true);
     }
-
-    /**
-     * Get user by ID
-     */
-    public function getById(int $id): array|false
-    {
+    
+     
+    public function getById(int $id) {
         $sql = "SELECT id, name, email, created_at FROM users WHERE id = ? AND deleted_at IS NULL";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$id]);
-        $data = $stmt->fetch(PDO::FETCH_ASSOC);
-
+        $data = $stmt->fetch();
+        
         if ($data) {
-            $this->hydrate($data);
-            return $data;
+            return new User(
+                $data['id'],
+                $data['name'],
+                $data['email'],
+                '',
+                $data['created_at']
+            );
         }
-
-        return false;
+        
+        return null;
     }
-
-    /**
-     * Update user
-     */
-    public function update(int $id, string $nom, string $email): bool
-    {
+    
+    public function update(int $id, string $nom, string $email): bool {
         $sql = "UPDATE users SET name = ?, email = ? WHERE id = ?";
         try {
             $stmt = $this->db->prepare($sql);
-            return $stmt->execute([$nom, $email, $id]);
+            $stmt->execute([$nom, $email, $id]);
+            return true;
         } catch (Exception $e) {
-            error_log('Error updating user: ' . $e->getMessage());
             return false;
         }
     }
-
-    /**
-     * Soft delete user
-     */
-    public function softDelete(int $id): bool
-    {
+    
+    public function softDelete(int $id): bool {
         $sql = "UPDATE users SET deleted_at = NOW() WHERE id = ?";
         try {
             $stmt = $this->db->prepare($sql);
-            return $stmt->execute([$id]);
+            $stmt->execute([$id]);
+            return true;
         } catch (Exception $e) {
-            error_log('Error deleting user: ' . $e->getMessage());
             return false;
         }
     }

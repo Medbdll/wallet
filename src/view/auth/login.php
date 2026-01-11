@@ -1,9 +1,3 @@
-<?php
-use Wallet\Model\Security;
-
-// CSRF token should already be generated in controller
-// $csrf_token is passed from controller
-?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -42,7 +36,7 @@ use Wallet\Model\Security;
                 <?php endif; ?>
             </div>
 
-            <form action="/wallet/login/process" method="post" class="space-y-6">
+            <form action="<?php echo htmlspecialchars('/wallet/public/index.php?action=login'); ?>" method="POST" class="space-y-6">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrf_token ?? ''); ?>">
 
                 <div>
@@ -84,7 +78,7 @@ use Wallet\Model\Security;
             
             <div class="mt-6 text-center">
                 <p class="text-slate-400">Vous n'avez pas de compte ? 
-                    <a href="/wallet/register" class="text-purple-400 hover:text-purple-300 font-semibold transition">Créer un compte</a>
+                    <a href="/wallet/public/index.php?action=register" class="text-purple-400 hover:text-purple-300 font-semibold transition">Créer un compte</a>
                 </p>
             </div>
             
