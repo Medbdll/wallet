@@ -7,8 +7,25 @@ if (session_status() === PHP_SESSION_NONE) {
 
 use Wallet\Controller\AuthController;
 use Wallet\Controller\ExpenseController;
+use Wallet\Model\Security;
 
 $action = isset($_GET['action']) ? $_GET['action'] : 'login';
+
+// Security checks
+$publicRoutes = ['login', 'register', 'logout'];
+$isLoggedIn = Security::isLoggedIn();
+
+// If user is logged in and tries to access login/register, redirect to dashboard
+if ($isLoggedIn && in_array($action, ['login', 'register'])) {
+    header('Location: index.php?action=dashboard');
+    exit;
+}
+
+// If user is not logged in and tries to access protected routes, redirect to login
+if (!$isLoggedIn && !in_array($action, $publicRoutes)) {
+    header('Location: index.php?action=login');
+    exit;
+}
 
 switch ($action) {
 
@@ -37,6 +54,11 @@ switch ($action) {
         $controller->addCategory();
         break;
 
+    case 'add-auto-expense':
+        $controller = new ExpenseController();
+        $controller->addAutoExpense();
+        break;
+
     case 'manage-budget':
         $controller = new ExpenseController();
         $controller->manageBudget();
@@ -46,6 +68,12 @@ switch ($action) {
         $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
         $controller = new ExpenseController();
         $controller->deleteExpense($id);
+        break;
+
+    case 'delete-auto-expense':
+        $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+        $controller = new ExpenseController();
+        $controller->deleteAutoExpense($id);
         break;
 
     case 'delete-category':
@@ -60,6 +88,10 @@ switch ($action) {
         break;
 
     default:
-        header('Location: index.php?action=login');
+        if ($isLoggedIn) {
+            header('Location: index.php?action=dashboard');
+        } else {
+            header('Location: index.php?action=login');
+        }
         break;
 }

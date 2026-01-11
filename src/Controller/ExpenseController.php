@@ -5,6 +5,7 @@ use Wallet\Model\Security;
 use Wallet\Model\Expense;
 use Wallet\Model\Category;
 use Wallet\Model\Wallet;
+use Wallet\Model\AutoExpense;
 
 class ExpenseController {
 
@@ -202,6 +203,70 @@ class ExpenseController {
             $_SESSION['category_success'] = 'Catégorie supprimée avec succès!';
         } else {
             $_SESSION['category_error'] = 'Erreur lors de la suppression de la catégorie';
+        }
+
+        header('Location: index.php?action=dashboard');
+        exit;
+    }
+
+    public function addAutoExpense() {
+        if (!Security::isLoggedIn()) {
+            header('Location: index.php?action=login');
+            exit;
+        }
+
+        $csrf_token = Security::generateCSRFToken();
+        $user_id = Security::getCurrentUserId();
+        
+        $category = new Category();
+        $categories = $category->getAllByUser($user_id);
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!Security::verifyCSRFToken($_POST['csrf_token'] ?? '')) {
+                $_SESSION['auto_expense_error'] = 'Token de sécurité invalide';
+                header('Location: index.php?action=add-auto-expense');
+                exit;
+            }
+            
+            $title = Security::clean($_POST['title']);
+            $amount = (float) $_POST['amount'];
+            $category_id = (int) $_POST['category_id'];
+            $day_of_month = (int) $_POST['day_of_month'];
+
+            if (empty($title) || $amount <= 0 || $category_id <= 0 || $day_of_month < 1 || $day_of_month > 31) {
+                $_SESSION['auto_expense_error'] = 'Veuillez remplir tous les champs correctement';
+                header('Location: index.php?action=add-auto-expense');
+                exit;
+            }
+
+            $autoExpense = new AutoExpense();
+            if ($autoExpense->create($user_id, $category_id, $title, $amount, $day_of_month)) {
+                $_SESSION['auto_expense_success'] = 'Dépense automatique ajoutée avec succès!';
+                header('Location: index.php?action=dashboard');
+                exit;
+            } else {
+                $_SESSION['auto_expense_error'] = 'Erreur lors de l\'ajout de la dépense automatique';
+                header('Location: index.php?action=add-auto-expense');
+                exit;
+            }
+        }
+
+        require __DIR__ . '/../view/wallet/add_auto_expense.php';
+    }
+
+    public function deleteAutoExpense($id) {
+        if (!Security::isLoggedIn()) {
+            header('Location: index.php?action=login');
+            exit;
+        }
+
+        $user_id = Security::getCurrentUserId();
+        $autoExpense = new AutoExpense();
+        
+        if ($autoExpense->softDelete($id)) {
+            $_SESSION['auto_expense_success'] = 'Dépense automatique supprimée avec succès!';
+        } else {
+            $_SESSION['auto_expense_error'] = 'Erreur lors de la suppression de la dépense automatique';
         }
 
         header('Location: index.php?action=dashboard');

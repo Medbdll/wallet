@@ -54,6 +54,7 @@ class Expense extends Transaction
 
     public function create(int $user_id, int $category_id, string $title, float $amount, string $date = '', int $wallet_id = 1): bool {
         if (empty($title) || $amount <= 0 || $category_id <= 0 || $user_id <= 0) {
+            error_log("Expense creation failed: validation failed - title: $title, amount: $amount, category_id: $category_id, user_id: $user_id");
             return false;
         }
 
@@ -62,8 +63,9 @@ class Expense extends Transaction
         $sql = "INSERT INTO expenses (user_id, category_id, title, amount, wallet_id, date, is_auto, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())";
         try {
             $stmt = $this->db->prepare($sql);
-            $stmt->execute([$user_id, $category_id, $title, $amount, $wallet_id, $expense_date, $this->is_auto]);
-            return true;
+            $result = $stmt->execute([$user_id, $category_id, $title, $amount, $wallet_id, $expense_date, $this->is_auto]);
+            error_log("Expense creation: " . ($result ? "SUCCESS" : "FAILED") . " - user_id: $user_id, title: $title, amount: $amount, date: $expense_date");
+            return $result;
         } catch (Exception $e) {
             error_log("Expense creation error: " . $e->getMessage());
             return false;
@@ -179,15 +181,14 @@ class Expense extends Transaction
     }
 
     public function getTotalByUserAndMonth(int $user_id, string $month = ''): float {
-        $target_month = $month ?: date('Y-m');
-        $sql = "SELECT COALESCE(SUM(amount), 0) as total FROM expenses WHERE user_id = ? AND DATE_FORMAT(date, '%Y-%m') = ? AND deleted_at IS NULL";
+        $sql = "SELECT SUM(amount) as total FROM expenses WHERE user_id = ? AND deleted_at IS NULL";
         try {
             $stmt = $this->db->prepare($sql);
-            $stmt->execute([$user_id, $target_month]);
+            $stmt->execute([$user_id]);
             $result = $stmt->fetch();
-            return (float) $result['total'];
+            return (float) ($result['total'] ?? 0);
         } catch (Exception $e) {
-            error_log("Expense monthly total error: " . $e->getMessage());
+            error_log("Expense total error: " . $e->getMessage());
             return 0.0;
         }
     }
@@ -197,12 +198,12 @@ class Expense extends Transaction
         $sql = "SELECT e.*, c.name as category_name 
                 FROM expenses e 
                 LEFT JOIN categories c ON e.category_id = c.id 
-                WHERE e.user_id = ? AND DATE_FORMAT(e.date, '%Y-%m') = ? AND e.deleted_at IS NULL 
+                WHERE e.user_id = ? AND e.deleted_at IS NULL 
                 ORDER BY e.created_at DESC 
                 LIMIT ?";
         try {
             $stmt = $this->db->prepare($sql);
-            $stmt->execute([$user_id, $target_month, $limit]);
+            $stmt->execute([$user_id, $limit]);
             $expenses = [];
             while ($row = $stmt->fetch()) {
                 $expense = new Expense(
@@ -219,6 +220,7 @@ class Expense extends Transaction
                 $expense->category_name = $row['category_name'];
                 $expenses[] = $expense;
             }
+            error_log("Found " . count($expenses) . " expenses for user $user_id");
             return $expenses;
         } catch (Exception $e) {
             error_log("Expense monthly fetch error: " . $e->getMessage());
